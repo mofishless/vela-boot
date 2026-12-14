@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.github.mofishless</groupId>
+    <artifactId>vela-boot</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>vela-boot</name>
+    <description>Opinionated Java 21 + Spring Boot 3.5 backend foundation (parent POM, BOM, and modular starters)</description>
+    <url>https://github.com/mofishless/vela-boot</url>
+
+    <modules>
+        <module>vela-dependencies</module>
+        <module>vela-parent</module>
+        <module>vela-core</module>
+        <module>vela-web-starter</module>
+        <module>vela-data-starter</module>
+        <module>vela-redis-starter</module>
+        <module>vela-auth-starter</module>
+        <module>vela-s3-starter</module>
+        <module>vela-example</module>
+    </modules>
+
+    <distributionManagement>
+        <repository>
+            <id>github</id>
+            <name>GitHub Packages</name>
+            <url>https://maven.pkg.github.com/mofishless/vela-boot</url>
+        </repository>
+    </distributionManagement>
+</project>

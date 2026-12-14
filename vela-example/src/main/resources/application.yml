@@ -1,0 +1,29 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: vela-example
+
+sa-token:
+  token-name: Authorization
+  timeout: 2592000
+  active-timeout: -1
+  is-concurrent: false
+  is-share: false
+  token-style: uuid
+  is-read-cookie: false
+  is-read-header: true
+  is-log: false
+
+vela:
+  web:
+    cors:
+      enabled: true
+  auth:
+    device-rules:
+      - include-paths:
+          - /api/me
+          - /api/items
+        allowed-devices:
+          - web

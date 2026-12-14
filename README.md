@@ -1,0 +1,101 @@
+# vela-boot
+
+基于 **Java 21 + Spring Boot 3.5** 的现代 Java 后端开发基座（Parent POM + BOM + 按需自动装配 Starter），沉淀一套开箱即用、经生产验证的轻量技术栈与工程约定。
+
+## 技术栈基线
+
+| 领域 | 选型 | 说明 |
+| --- | --- | --- |
+| 运行时 / 框架 | Java 21 + Spring Boot `3.5.15` | 统一父 POM 与依赖仲裁 |
+| 数据库 / ORM | PostgreSQL 16 + Druid `1.2.25` + MyBatis-Flex `1.11.8` + Flyway | 支持逻辑删除、枚举映射、审计监听、方言级数据权限 |
+| 缓存 / 锁 | Redis 7 + Redisson `3.52.0` | 内置事务感知的分布式锁模板（事务提交后再解锁） |
+| 认证鉴权 | Sa-Token `1.45.0` + `sa-token-redisson` | 轻量替代 Spring Security，支持多端设备隔离与 TTL 上下文 |
+| 对象存储 | AWS SDK v2 `2.59.11`（`s3` + `apache-client`） | 兼容 RustFS / MinIO / S3，默认排除 `apache5-client` 避免劫持 Spring `RestClient` |
+| 映射 / 并发 | MapStruct `1.6.3` + Lombok + `TransmittableThreadLocal` `2.14.5` | 固化 Maven APT 顺序与异步上下文透传 |
+| 可选扩展（已纳入 BOM） | `spring-boot-starter-amqp`、`oauth2-oidc-sdk`、`jsoup`、`mwiede/jsch` | 业务按需引入，版本统一托管 |
+
+## 模块结构
+
+- `vela-dependencies`：纯 BOM，集中管理 Vela 模块与三方依赖版本及排坑 exclusions。
+- `vela-parent`：继承 `spring-boot-starter-parent:3.5.15`，固化 Java 21、UTF-8、APT 处理器链顺序及打包插件配置。
+- `vela-core`：零框架耦合核心契约（`R`、`PageResult`、`MutationResult`、`BizException`、`DataConflictException`、`ContextUser`、`UserContext`、`DataScope`）。
+- `vela-web-starter`：`Long -> String` 全局序列化 + `JsonCountSerializer`、`GlobalExceptionHandler`、CORS 配置、TTL 包装线程池、`VelaRestClientFactory`。
+- `vela-data-starter`：Druid + MyBatis-Flex + Flyway、`BaseEntity` + 审计监听器、`EnableStatus`、`VelaDataPermissionDialect`、`DataExceptionHandler`。
+- `vela-redis-starter`：Redisson + `VelaLockTemplate`（watchdog 续期 + `TransactionSynchronizationManager` 提交后释放锁）。
+- `vela-auth-starter`：Sa-Token + 可选 Redisson DAO、放行 CORS 预检的登录与设备校验拦截器、`UserContextInterceptor`、`SessionContextCache`、`AuthExceptionHandler`。
+- `vela-s3-starter`：`S3Transfer` + `S3Signer` + 白名单校验 + 脱敏异常 + JVM 代理拦截告警（`vela.s3.enabled=true` 启用）。
+- `vela-example`：最小可运行参考工程与集成测试。
+
+## 快速接入
+
+### 方式一：通过 JitPack（零运维，推荐个人项目）
+
+在业务项目 `pom.xml` 中添加 JitPack 仓库后引入 BOM 与所需 Starter（将 `<tag>` 替换为 GitHub Release 标签，如 `v0.1.0`）：
+
+```xml
+<repositories>
+    <repository>
+        <id>jitpack.io</id>
+        <url>https://jitpack.io</url>
+    </repository>
+</repositories>
+
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>com.github.mofishless.vela-boot</groupId>
+            <artifactId>vela-dependencies</artifactId>
+            <version>v0.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
+<dependencies>
+    <dependency>
+        <groupId>com.github.mofishless.vela-boot</groupId>
+        <artifactId>vela-web-starter</artifactId>
+    </dependency>
+    <dependency>
+        <groupId>com.github.mofishless.vela-boot</groupId>
+        <artifactId>vela-data-starter</artifactId>
+    </dependency>
+    <dependency>
+        <groupId>org.postgresql</groupId>
+        <artifactId>postgresql</artifactId>
+        <scope>runtime</scope>
+    </dependency>
+    <dependency>
+        <groupId>org.flywaydb</groupId>
+        <artifactId>flyway-database-postgresql</artifactId>
+        <scope>runtime</scope>
+    </dependency>
+</dependencies>
+```
+
+### 方式二：继承 `vela-parent`（本地 `mvn install` 或 GitHub Packages）
+
+```xml
+<parent>
+    <groupId>io.github.mofishless</groupId>
+    <artifactId>vela-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath/>
+</parent>
+```
+
+建议在业务项目根目录放置一份 `lombok.config`（可直接复用本仓库根目录的 `lombok.config`），让 `@Lazy` 可被 `@RequiredArgsConstructor` 复制到构造参数。
+
+## 本地构建与基础设施
+
+```bash
+# 全量编译与测试
+mvn clean verify
+
+# 安装到本地 Maven 仓库
+mvn clean install -DskipTests
+
+# 启动本地 PostgreSQL + Redis（加 --profile storage 一并启动 RustFS）
+docker compose up -d
+```
