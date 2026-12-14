@@ -24,9 +24,9 @@
         <ttl.version>2.14.5</ttl.version>
         <aws-sdk.version>2.59.11</aws-sdk.version>
         <commons-lang3.version>3.17.0</commons-lang3.version>
-        <nimbus-oidc.version>11.39</nimbus-oidc.version>
-        <jsoup.version>1.21.1</jsoup.version>
-        <jsch.version>0.2.23</jsch.version>
+        <commons-collections4.version>4.5.0</commons-collections4.version>
+        <commons-io.version>2.18.0</commons-io.version>
+        <commons-text.version>1.13.0</commons-text.version>
     </properties>
 
     <dependencyManagement>
@@ -103,11 +103,6 @@
                 <artifactId>sa-token-redisson</artifactId>
                 <version>${sa-token.version}</version>
             </dependency>
-            <dependency>
-                <groupId>com.nimbusds</groupId>
-                <artifactId>oauth2-oidc-sdk</artifactId>
-                <version>${nimbus-oidc.version}</version>
-            </dependency>
 
             <dependency>
                 <groupId>org.redisson</groupId>
@@ -168,14 +163,19 @@
                 <version>${commons-lang3.version}</version>
             </dependency>
             <dependency>
-                <groupId>org.jsoup</groupId>
-                <artifactId>jsoup</artifactId>
-                <version>${jsoup.version}</version>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-collections4</artifactId>
+                <version>${commons-collections4.version}</version>
             </dependency>
             <dependency>
-                <groupId>com.github.mwiede</groupId>
-                <artifactId>jsch</artifactId>
-                <version>${jsch.version}</version>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>${commons-io.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-text</artifactId>
+                <version>${commons-text.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

@@ -12,7 +12,7 @@
 | 认证鉴权 | Sa-Token `1.45.0` + `sa-token-redisson` | 轻量替代 Spring Security，支持多端设备隔离与 TTL 上下文 |
 | 对象存储 | AWS SDK v2 `2.59.11`（`s3` + `apache-client`） | 兼容 RustFS / MinIO / S3，默认排除 `apache5-client` 避免劫持 Spring `RestClient` |
 | 映射 / 并发 | MapStruct `1.6.3` + Lombok + `TransmittableThreadLocal` `2.14.5` | 固化 Maven APT 顺序与异步上下文透传 |
-| 可选扩展（已纳入 BOM） | `spring-boot-starter-amqp`、`oauth2-oidc-sdk`、`jsoup`、`mwiede/jsch` | 业务按需引入，版本统一托管 |
+| 常用工具库 | `commons-lang3` `3.17.0`、`commons-collections4` `4.5.0`、`commons-io` `2.18.0`、`commons-text` `1.13.0` | 前三项随 `vela-core` 默认提供，`commons-text` 纳入 BOM 按需引入 |
 
 ## 模块结构
 
