@@ -1,7 +1,6 @@
 package io.github.mofishless.vela.s3;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -15,7 +14,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.exception.SdkClientException;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
@@ -26,16 +25,27 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * {@code vela-s3-starter} 自动装配类。
+ * <p>
+ * 当显式开启 {@code vela.s3.enabled=true} 时，使用无额外第三方 HTTP 客户端侵入的
+ * {@link UrlConnectionHttpClient} 装配同步 {@link S3Client}、{@link S3Presigner}、
+ * {@link S3Transfer} 与 {@link S3Signer}，并在启动时检测 JVM 代理是否会误拦截内网对象存储地址。
+ */
+@Slf4j
 @AutoConfiguration
 @EnableConfigurationProperties(VelaS3Properties.class)
 @ConditionalOnClass(S3Client.class)
 @ConditionalOnProperty(prefix = "vela.s3", name = "enabled", havingValue = "true")
 public class VelaS3AutoConfiguration {
 
-    private static final Logger log = LoggerFactory.getLogger(VelaS3AutoConfiguration.class);
-
     private final VelaS3Properties properties;
 
+    /**
+     * 校验结构配置并在凭证缺失或存在 JVM 代理拦截风险时输出启动告警。
+     *
+     * @param properties S3 配置属性
+     */
     public VelaS3AutoConfiguration(VelaS3Properties properties) {
         properties.validate();
         if (!properties.hasCredentials()) {
@@ -49,6 +59,11 @@ public class VelaS3AutoConfiguration {
         this.properties = properties;
     }
 
+    /**
+     * 注册同步 {@link S3Client}，底层采用 {@link UrlConnectionHttpClient} 以兼容虚拟线程并避免劫持 Spring {@code RestClient}。
+     *
+     * @return S3 同步客户端
+     */
     @Bean
     @ConditionalOnMissingBean
     public S3Client velaS3Client() {
@@ -59,12 +74,17 @@ public class VelaS3AutoConfiguration {
                 .serviceConfiguration(S3Configuration.builder()
                         .pathStyleAccessEnabled(properties.isPathStyleAccess())
                         .build())
-                .httpClientBuilder(ApacheHttpClient.builder()
+                .httpClientBuilder(UrlConnectionHttpClient.builder()
                         .connectionTimeout(properties.getConnectTimeout())
                         .socketTimeout(properties.getReadTimeout()))
                 .build();
     }
 
+    /**
+     * 注册本地预签名器 {@link S3Presigner}，使用 {@code public-endpoint} 生成客户端直连地址。
+     *
+     * @return S3 预签名器
+     */
     @Bean
     @ConditionalOnMissingBean
     public S3Presigner velaS3Presigner() {
@@ -78,18 +98,35 @@ public class VelaS3AutoConfiguration {
                 .build();
     }
 
+    /**
+     * 注册服务端对象传输封装 {@link S3Transfer}。
+     *
+     * @param s3Client 同步 S3 客户端
+     * @return 对象传输客户端
+     */
     @Bean
     @ConditionalOnMissingBean
     public S3Transfer velaS3Transfer(S3Client s3Client) {
         return new S3Transfer(s3Client, properties);
     }
 
+    /**
+     * 注册预签名地址签发器 {@link S3Signer}。
+     *
+     * @param s3Presigner 预签名器
+     * @return 预签名签发器
+     */
     @Bean
     @ConditionalOnMissingBean
     public S3Signer velaS3Signer(S3Presigner s3Presigner) {
         return new S3Signer(s3Presigner, properties);
     }
 
+    /**
+     * 注册 S3 Web 异常处理器。
+     *
+     * @return S3 异常处理器
+     */
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)

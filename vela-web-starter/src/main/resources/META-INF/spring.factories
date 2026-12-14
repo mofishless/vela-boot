@@ -1,0 +1,2 @@
+org.springframework.boot.env.EnvironmentPostProcessor=\
+io.github.mofishless.vela.web.VelaVirtualThreadsEnvironmentPostProcessor

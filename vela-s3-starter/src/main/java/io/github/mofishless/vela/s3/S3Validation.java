@@ -9,6 +9,11 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+/**
+ * S3 配置项与业务入参的白名单校验工具类。
+ * <p>
+ * 用于拦截路径穿越对象键、非法请求头字符及超限元数据，防止签名失败或头注入。
+ */
 public final class S3Validation {
 
     private static final Pattern BUCKET = Pattern.compile("[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]");
@@ -41,6 +46,12 @@ public final class S3Validation {
         return true;
     }
 
+    /**
+     * 校验对象键是否为合法相对路径（禁止前导/尾随斜杠、空段、{@code .}/{@code ..}、反斜杠及控制字符，且 UTF-8 不超过 1024 字节）。
+     *
+     * @param value 待校验的对象键
+     * @return 合法返回 {@code true}，否则返回 {@code false}
+     */
     public static boolean key(String value) {
         if (value == null || value.isBlank() || value.startsWith("/") || value.endsWith("/")
                 || value.contains("//") || value.indexOf('\\') >= 0
@@ -58,10 +69,22 @@ public final class S3Validation {
         return true;
     }
 
+    /**
+     * 校验 Content-Type 是否为空或符合可见 ASCII {@code type/subtype} 形式。
+     *
+     * @param value 待校验的 Content-Type
+     * @return 合法返回 {@code true}，否则返回 {@code false}
+     */
     public static boolean contentType(String value) {
         return value == null || value.isBlank() || (value.indexOf('/') >= 0 && printable(value));
     }
 
+    /**
+     * 校验下载另存文件名是否非空、长度不超过 255 且不含控制字符。
+     *
+     * @param value 待校验的文件名
+     * @return 合法返回 {@code true}，否则返回 {@code false}
+     */
     public static boolean fileName(String value) {
         return value != null && !value.isBlank() && value.length() <= 255
                 && value.codePoints().noneMatch(Character::isISOControl);

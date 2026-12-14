@@ -3,8 +3,18 @@ package io.github.mofishless.vela.s3;
 import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
 import software.amazon.awssdk.awscore.exception.AwsServiceException;
 
+/**
+ * 对象存储配置、入参、网络或服务端异常。
+ * <p>
+ * 有意不保留底层 AWS SDK 原始异常作为 cause，避免包含签名、凭证或上游回显内容进入日志与响应链。
+ */
 public class S3Exception extends RuntimeException {
 
+    /**
+     * 创建脱敏的对象存储异常。
+     *
+     * @param message 脱敏后的错误描述
+     */
     public S3Exception(String message) {
         super(message, null, false, true);
     }

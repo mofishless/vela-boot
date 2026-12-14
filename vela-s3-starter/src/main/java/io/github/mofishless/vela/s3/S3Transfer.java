@@ -19,6 +19,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Map;
 
+/**
+ * 服务端中转对象传输客户端（封装同步 {@link S3Client}）。
+ * <p>
+ * 提供小文件字节上传、已知长度流式上传、流式下载、元数据探测与幂等删除，并统一完成入参白名单校验与异常脱敏。
+ */
 public class S3Transfer {
 
     private static final int BUFFER_SIZE = 8192;
@@ -28,6 +33,12 @@ public class S3Transfer {
     private final String endpoint;
     private final boolean configured;
 
+    /**
+     * 构造服务端对象传输客户端。
+     *
+     * @param client     AWS SDK 同步 S3 客户端
+     * @param properties S3 配置属性
+     */
     public S3Transfer(S3Client client, VelaS3Properties properties) {
         this.client = client;
         this.bucket = properties.getBucket();
@@ -35,6 +46,14 @@ public class S3Transfer {
         this.configured = properties.hasCredentials();
     }
 
+    /**
+     * 上传内存字节数组。
+     *
+     * @param key         对象键
+     * @param content     文件内容字节数组
+     * @param contentType 内容 MIME 类型，可为空
+     * @return 上传完成后的对象元数据
+     */
     public S3Object upload(String key, byte[] content, String contentType) {
         if (content == null) {
             throw S3Exception.invalid("上传内容");
@@ -42,10 +61,29 @@ public class S3Transfer {
         return upload(key, new ByteArrayInputStream(content), content.length, contentType);
     }
 
+    /**
+     * 流式上传已知字节长度的内容（不将整个内容缓存在内存，调用方负责关闭入参流）。
+     *
+     * @param key           对象键
+     * @param content       输入流
+     * @param contentLength 内容总字节数
+     * @param contentType   内容 MIME 类型，可为空
+     * @return 上传完成后的对象元数据
+     */
     public S3Object upload(String key, InputStream content, long contentLength, String contentType) {
         return upload(key, content, contentLength, new S3PutOptions(contentType, Map.of(), false));
     }
 
+    /**
+     * 流式上传并附带自定义对象元数据或 {@code createOnly} 写入约束。
+     *
+     * @param key           对象键
+     * @param content       输入流
+     * @param contentLength 内容总字节数
+     * @param options       上传附加选项
+     * @return 上传完成后的对象元数据
+     * @throws S3PreconditionFailedException 当开启 {@code createOnly} 且目标对象已存在时抛出
+     */
     public S3Object upload(String key, InputStream content, long contentLength, S3PutOptions options) {
         requireConfigured();
         S3Signer.requireKey(key);
@@ -81,6 +119,15 @@ public class S3Transfer {
         }
     }
 
+    /**
+     * 流式下载对象并写出到目标输出流（调用方负责关闭 {@code target}）。
+     *
+     * @param key    对象键
+     * @param target 目标输出流
+     * @return 下载对象的元数据
+     * @throws IOException         写出 {@code target} 失败时原样抛出
+     * @throws S3NotFoundException 目标对象不存在时抛出
+     */
     public S3Object download(String key, OutputStream target) throws IOException {
         requireConfigured();
         S3Signer.requireKey(key);
@@ -117,6 +164,13 @@ public class S3Transfer {
         }
     }
 
+    /**
+     * 读取对象元数据（HEAD 请求），不传输对象内容。
+     *
+     * @param key 对象键
+     * @return 对象元数据
+     * @throws S3NotFoundException 目标对象不存在时抛出
+     */
     public S3Object stat(String key) {
         requireConfigured();
         S3Signer.requireKey(key);
@@ -135,6 +189,11 @@ public class S3Transfer {
         }
     }
 
+    /**
+     * 幂等删除指定对象（目标对象不存在同样视为成功）。
+     *
+     * @param key 对象键
+     */
     public void delete(String key) {
         requireConfigured();
         S3Signer.requireKey(key);

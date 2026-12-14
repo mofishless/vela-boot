@@ -13,6 +13,11 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.function.Function;
 
+/**
+ * S3 预签名地址签发器（基于本地 SigV4 计算，不产生网络 I/O）。
+ * <p>
+ * 适用于客户端直传/直下对象存储的场景，签名地址主机取自 {@code vela.s3.public-endpoint}。
+ */
 public class S3Signer {
 
     private final S3Presigner presigner;
@@ -20,6 +25,12 @@ public class S3Signer {
     private final Duration ttl;
     private final boolean configured;
 
+    /**
+     * 构造预签名器封装。
+     *
+     * @param presigner  AWS SDK 预签名器
+     * @param properties S3 配置属性
+     */
     public S3Signer(S3Presigner presigner, VelaS3Properties properties) {
         this.presigner = presigner;
         this.bucket = properties.getBucket();
@@ -27,10 +38,24 @@ public class S3Signer {
         this.configured = properties.hasCredentials();
     }
 
+    /**
+     * 签发指定对象键的 PUT 上传预签名地址。
+     *
+     * @param key         对象键
+     * @param contentType 上传内容的 MIME 类型，可为空
+     * @return 带有效期与必传请求头的预签名地址
+     */
     public PresignedUrl signUpload(String key, String contentType) {
         return signUpload(key, new S3PutOptions(contentType, Map.of(), false));
     }
 
+    /**
+     * 签发带元数据或 {@code createOnly} 约束的 PUT 上传预签名地址。
+     *
+     * @param key     对象键
+     * @param options 上传附加选项
+     * @return 带有效期与必传请求头的预签名地址
+     */
     public PresignedUrl signUpload(String key, S3PutOptions options) {
         requireConfigured();
         requireKey(key);
@@ -54,10 +79,23 @@ public class S3Signer {
                 .build()));
     }
 
+    /**
+     * 签发指定对象键的 GET 下载预签名地址。
+     *
+     * @param key 对象键
+     * @return 预签名下载地址
+     */
     public PresignedUrl signDownload(String key) {
         return signDownload(key, null);
     }
 
+    /**
+     * 签发带附件下载文件名（{@code Content-Disposition: attachment}）的 GET 预签名地址。
+     *
+     * @param key      对象键
+     * @param fileName 另存为的文件名，可为空；支持中文等非 ASCII 字符（RFC 5987）
+     * @return 预签名下载地址
+     */
     public PresignedUrl signDownload(String key, String fileName) {
         requireConfigured();
         requireKey(key);

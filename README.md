@@ -6,20 +6,22 @@
 
 | 领域 | 选型 | 说明 |
 | --- | --- | --- |
-| 运行时 / 框架 | Java 21 + Spring Boot `3.5.15` | 统一父 POM 与依赖仲裁 |
+| 运行时 / 框架 | Java 21（默认开启虚拟线程） + Spring Boot `3.5.15` | 统一父 POM、依赖仲裁与默认 `spring.threads.virtual.enabled=true` |
 | 数据库 / ORM | PostgreSQL 16 + Druid `1.2.25` + MyBatis-Flex `1.11.8` + Flyway | 支持逻辑删除、枚举映射、审计监听、方言级数据权限 |
 | 缓存 / 锁 | Redis 7 + Redisson `3.52.0` | 内置事务感知的分布式锁模板（事务提交后再解锁） |
 | 认证鉴权 | Sa-Token `1.45.0` + `sa-token-redisson` | 轻量替代 Spring Security，支持多端设备隔离与 TTL 上下文 |
-| 对象存储 | AWS SDK v2 `2.59.11`（`s3` + `apache-client`） | 兼容 RustFS / MinIO / S3，默认排除 `apache5-client` 避免劫持 Spring `RestClient` |
+| 对象存储 | AWS SDK v2 `2.59.11`（`s3` + `url-connection-client`） | 兼容 RustFS / MinIO / S3，无废弃警告、不引入 `httpclient5` 劫持 Spring `RestClient` |
 | 映射 / 并发 | MapStruct `1.6.3` + Lombok + `TransmittableThreadLocal` `2.14.5` | 固化 Maven APT 顺序与异步上下文透传 |
 | 常用工具库 | `commons-lang3` `3.17.0`、`commons-collections4` `4.5.0`、`commons-io` `2.18.0`、`commons-text` `1.13.0` | 前三项随 `vela-core` 默认提供，`commons-text` 纳入 BOM 按需引入 |
+
+> **AI 与团队集成文档**：完整的选型规则、完整 `pom.xml` / `application.yml` 模板、各 Starter 集成代码范式及避坑清单请查阅 [`docs/INTEGRATION.md`](docs/INTEGRATION.md)。
 
 ## 模块结构
 
 - `vela-dependencies`：纯 BOM，集中管理 Vela 模块与三方依赖版本及排坑 exclusions。
 - `vela-parent`：继承 `spring-boot-starter-parent:3.5.15`，固化 Java 21、UTF-8、APT 处理器链顺序及打包插件配置。
 - `vela-core`：零框架耦合核心契约（`R`、`PageResult`、`MutationResult`、`BizException`、`DataConflictException`、`ContextUser`、`UserContext`、`DataScope`）。
-- `vela-web-starter`：`Long -> String` 全局序列化 + `JsonCountSerializer`、`GlobalExceptionHandler`、CORS 配置、TTL 包装线程池、`VelaRestClientFactory`。
+- `vela-web-starter`：默认开启虚拟线程（`VelaVirtualThreadsEnvironmentPostProcessor` + 虚拟线程版 `velaAsyncExecutor`）、`Long -> String` 全局序列化 + `JsonCountSerializer`、`GlobalExceptionHandler`、CORS 配置、`VelaRestClientFactory`。
 - `vela-data-starter`：Druid + MyBatis-Flex + Flyway、`BaseEntity` + 审计监听器、`EnableStatus`、`VelaDataPermissionDialect`、`DataExceptionHandler`。
 - `vela-redis-starter`：Redisson + `VelaLockTemplate`（watchdog 续期 + `TransactionSynchronizationManager` 提交后释放锁）。
 - `vela-auth-starter`：Sa-Token + 可选 Redisson DAO、放行 CORS 预检的登录与设备校验拦截器、`UserContextInterceptor`、`SessionContextCache`、`AuthExceptionHandler`。

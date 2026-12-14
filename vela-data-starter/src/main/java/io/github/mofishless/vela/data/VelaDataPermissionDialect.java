@@ -12,23 +12,33 @@ import com.mybatisflex.core.query.QueryWrapper;
 import io.github.mofishless.vela.core.context.ContextUser;
 import io.github.mofishless.vela.core.context.DataScope;
 import io.github.mofishless.vela.core.context.UserContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 基于 MyBatis-Flex 方言扩展的行级数据权限实现。
+ * <p>
+ * 仅拦截命中 {@code vela.data.data-permission.tables} 的 {@link OperateType#SELECT} 查询，
+ * 直接读取 {@link UserContext} 中的 {@link DataScope} 快照并零查库拼接过滤条件；
+ * 系统内部无登录上下文查询不追加过滤条件，缺失快照时按无权限拼接恒空条件兜底。
+ */
+@Slf4j
 public class VelaDataPermissionDialect extends CommonsDialectImpl {
-
-    private static final Logger log = LoggerFactory.getLogger(VelaDataPermissionDialect.class);
 
     private final Set<String> scopedTables;
     private final String createdByColumn;
     private final String createdOrgNoColumn;
     private final String idColumn;
 
+    /**
+     * 根据配置构建数据权限方言实例。
+     *
+     * @param properties 数据权限方言配置属性
+     */
     public VelaDataPermissionDialect(VelaDataProperties.DataPermissionProperties properties) {
         super(resolveKeywordWrap(properties.getDbType()), resolveLimitOffsetProcessor(properties.getDbType()));
         this.scopedTables = properties.getTables() == null
@@ -42,6 +52,12 @@ public class VelaDataPermissionDialect extends CommonsDialectImpl {
         this.idColumn = properties.getIdColumn();
     }
 
+    /**
+     * 在 SELECT SQL 构建前按用户数据权限范围追加过滤条件。
+     *
+     * @param queryWrapper 待构建的查询包装器
+     * @param operateType  当前 SQL 操作类型
+     */
     @Override
     public void prepareAuth(QueryWrapper queryWrapper, OperateType operateType) {
         if (operateType != OperateType.SELECT || scopedTables.isEmpty()) {
