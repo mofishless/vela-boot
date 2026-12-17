@@ -184,7 +184,7 @@
 <parent>
     <groupId>io.github.mofishless</groupId>
     <artifactId>vela-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.1</version>
     <relativePath/>
 </parent>
 ```

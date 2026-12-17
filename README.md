@@ -76,15 +76,41 @@
 </dependencies>
 ```
 
-### 方式二：继承 `vela-parent`（本地 `mvn install` 或 GitHub Packages）
+### 方式二：继承 `vela-parent`（GitHub Packages 或本地安装）
+
+远程使用时，在 `~/.m2/settings.xml` 的 `<servers>` 中添加以下条目。环境变量分别设置为 GitHub 用户名和具备 `read:packages` 权限的个人访问令牌（classic），账号需有包读取权限。不要把令牌提交到项目。
+
+```xml
+<server>
+    <id>github</id>
+    <username>${env.GITHUB_ACTOR}</username>
+    <password>${env.GITHUB_TOKEN}</password>
+</server>
+```
+
+业务项目 `pom.xml`（本地安装可省略 `repositories`）：
 
 ```xml
 <parent>
     <groupId>io.github.mofishless</groupId>
     <artifactId>vela-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.1</version>
     <relativePath/>
 </parent>
+
+<repositories>
+    <repository>
+        <id>github</id>
+        <url>https://maven.pkg.github.com/mofishless/vela-boot</url>
+    </repository>
+</repositories>
+
+<dependencies>
+    <dependency>
+        <groupId>io.github.mofishless</groupId>
+        <artifactId>vela-web-starter</artifactId>
+    </dependency>
+</dependencies>
 ```
 
 建议在业务项目根目录放置一份 `lombok.config`（可直接复用本仓库根目录的 `lombok.config`），让 `@Lazy` 可被 `@RequiredArgsConstructor` 复制到构造参数。
